@@ -12,8 +12,9 @@ from .const import (
     DEVICE_TYPE_AIRCO_BRIDGE,
     DEVICE_TYPE_RGB,
     DEVICE_TYPE_MODBUS,
+    DEVICE_TYPE_POWER_TEMP,
 )
-from .devices import p1_meter, boiler_controller, airco_bridge, rgb, modbus
+from .devices import p1_meter, boiler_controller, airco_bridge, rgb, modbus, power_temp
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -23,6 +24,7 @@ PLATFORMS_BY_DEVICE_TYPE = {
     DEVICE_TYPE_AIRCO_BRIDGE: ["climate", "sensor", "select"],
     DEVICE_TYPE_RGB: ["light", "sensor", "select", "switch"],
     DEVICE_TYPE_MODBUS: ["sensor"],
+    DEVICE_TYPE_POWER_TEMP: ["sensor"],
 }
 
 _SETUP_ENTRY = {
@@ -31,6 +33,7 @@ _SETUP_ENTRY = {
     DEVICE_TYPE_AIRCO_BRIDGE: airco_bridge.async_setup_entry,
     DEVICE_TYPE_RGB: rgb.async_setup_entry,
     DEVICE_TYPE_MODBUS: modbus.async_setup_entry,
+    DEVICE_TYPE_POWER_TEMP: power_temp.async_setup_entry,
 }
 _UNLOAD_ENTRY = {
     DEVICE_TYPE_P1_METER: p1_meter.async_unload_entry,
@@ -38,6 +41,7 @@ _UNLOAD_ENTRY = {
     DEVICE_TYPE_AIRCO_BRIDGE: airco_bridge.async_unload_entry,
     DEVICE_TYPE_RGB: rgb.async_unload_entry,
     DEVICE_TYPE_MODBUS: modbus.async_unload_entry,
+    DEVICE_TYPE_POWER_TEMP: power_temp.async_unload_entry,
 }
 
 

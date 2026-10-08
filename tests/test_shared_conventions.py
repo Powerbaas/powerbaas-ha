@@ -13,6 +13,7 @@ from custom_components.powerbaas.devices.p1_meter import const as p1_const
 from custom_components.powerbaas.devices.airco_bridge import const as airco_const
 from custom_components.powerbaas.devices.rgb import const as rgb_const
 from custom_components.powerbaas.devices.modbus import const as modbus_const
+from custom_components.powerbaas.devices.power_temp import const as power_temp_const
 
 # Each entry: (label, table, unit_index, icon_index)
 _SENSOR_TABLES = [
@@ -29,6 +30,8 @@ _SENSOR_TABLES = [
     ("modbus.SOLAR_SENSORS", modbus_const.SOLAR_SENSORS, 2, 7),
     ("modbus.BATTERY_SENSORS", modbus_const.BATTERY_SENSORS, 2, 7),
     ("modbus.DIAGNOSTIC_SENSORS", modbus_const.DIAGNOSTIC_SENSORS, 2, 7),
+    ("power_temp.MAIN_SENSORS", power_temp_const.MAIN_SENSORS, 2, 7),
+    ("power_temp.DIAGNOSTIC_SENSORS", power_temp_const.DIAGNOSTIC_SENSORS, 2, 7),
 ]
 
 

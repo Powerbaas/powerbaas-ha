@@ -15,6 +15,7 @@
     { "type": "_http._tcp.local.", "name": "pb-airco-*" },
     { "type": "_http._tcp.local.", "name": "pb-rgb-*" },
     { "type": "_http._tcp.local.", "name": "pb-modbus-*" },
+    { "type": "_http._tcp.local.", "name": "pb-pt-*" },
     { "type": "_http._tcp.local.", "name": "powerbaas*" }
   ]
 }
