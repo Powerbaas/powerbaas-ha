@@ -38,13 +38,11 @@ This integration replaces both — keeping the old setup alongside it will creat
 
 Both repositories install into the same `custom_components/powerbaas` folder. If the old repository is still registered as downloaded in HACS, HACS considers that folder owned by it and refuses to install or update this integration with the error above. To fix it:
 
-1. To be safe, make a backup first: Settings → System → Backups → **Backup now**.
-2. In HACS, open the old Powerbaas integration (`XiloXL/powerbaas-home-assistant-hacs`) and choose ⋮ → **Remove**.
-3. In HACS → ⋮ → **Custom repositories**, remove `XiloXL/powerbaas-home-assistant-hacs`, so it doesn't come back.
-4. Open **Powerbaas** (`Powerbaas/powerbaas-ha`) in HACS and download/update it.
-5. Restart Home Assistant.
+1. In HACS → ⋮ → **Custom repositories**, remove `XiloXL/powerbaas-home-assistant-hacs`. This only makes HACS forget the old repository; it doesn't delete any files.
+2. Open **Powerbaas** (`Powerbaas/powerbaas-ha`) in HACS and update it.
+3. Restart Home Assistant.
 
-Removing the old integration may also delete the `custom_components/powerbaas` folder - that's fine, step 4 puts it back. Do steps 2 to 4 right after each other and only restart afterwards. Your devices, entities and settings are stored in Home Assistant's config entries, not in that folder, so they are kept.
+Don't use **Remove** on the old integration itself: that deletes the `custom_components/powerbaas` folder, which this integration uses too. Your devices, entities, settings and history are not affected either way.
 
 ### Adding a device
 
