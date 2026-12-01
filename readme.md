@@ -34,6 +34,18 @@ If you previously set up Powerbaas in Home Assistant following the [Powerbaas FA
 
 This integration replaces both — keeping the old setup alongside it will create duplicate sensors for the same device.
 
+#### "The powerbaas directory belongs to XiloXL/powerbaas-home-assistant-hacs"
+
+Both repositories install into the same `custom_components/powerbaas` folder. If the old repository is still registered as downloaded in HACS, HACS considers that folder owned by it and refuses to install or update this integration with the error above. To fix it:
+
+1. To be safe, make a backup first: Settings → System → Backups → **Backup now**.
+2. In HACS, open the old Powerbaas integration (`XiloXL/powerbaas-home-assistant-hacs`) and choose ⋮ → **Remove**.
+3. In HACS → ⋮ → **Custom repositories**, remove `XiloXL/powerbaas-home-assistant-hacs`, so it doesn't come back.
+4. Open **Powerbaas** (`Powerbaas/powerbaas-ha`) in HACS and download/update it.
+5. Restart Home Assistant.
+
+Removing the old integration may also delete the `custom_components/powerbaas` folder - that's fine, step 4 puts it back. Do steps 2 to 4 right after each other and only restart afterwards. Your devices, entities and settings are stored in Home Assistant's config entries, not in that folder, so they are kept.
+
 ### Adding a device
 
 Go to Settings → Devices & Services → Add Integration → search for "Powerbaas". You'll be asked which type of device to add - repeat this for each additional device, of either type, that you want to configure.
