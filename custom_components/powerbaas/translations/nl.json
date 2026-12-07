@@ -393,6 +393,12 @@
     }
   },
   "selector": {
+    "power_sensor_type": {
+      "options": {
+        "net": "Eén netto vermogenssensor (negatief bij teruglevering)",
+        "split": "Aparte sensoren voor teruglevering en afname"
+      }
+    },
     "battery_sensor_type": {
       "options": {
         "none": "Geen thuisbatterij",

@@ -393,6 +393,12 @@
     }
   },
   "selector": {
+    "power_sensor_type": {
+      "options": {
+        "net": "Net power sensor (single signed sensor)",
+        "split": "Separate return and usage sensors"
+      }
+    },
     "battery_sensor_type": {
       "options": {
         "none": "No home battery",

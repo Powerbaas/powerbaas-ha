@@ -158,11 +158,9 @@ class DeviceValidationMixin:
         """Selector for picking the power-sensor flavour (net vs split)."""
         return selector.SelectSelector(
             selector.SelectSelectorConfig(
-                options=[
-                    {"value": POWER_SENSOR_TYPE_NET, "label": "Net power sensor (single signed sensor)"},
-                    {"value": POWER_SENSOR_TYPE_SPLIT, "label": "Separate return and usage sensors"},
-                ],
+                options=[POWER_SENSOR_TYPE_NET, POWER_SENSOR_TYPE_SPLIT],
                 mode=selector.SelectSelectorMode.LIST,
+                translation_key=CONF_POWER_SENSOR_TYPE,
             )
         )
 
