@@ -760,7 +760,9 @@ class BoilerControllerCoordinator(DataUpdateCoordinator):
 
         The device is the source of truth for maxHeatingWatts; this keeps the
         Max Heating Power select in sync whether it changed here or was set
-        directly on the device, and clamps min_heating_watts down if needed.
+        directly on the device, and clamps min_heating_watts and target_watts
+        down if needed. target_watts isn't persisted here: setup clamps the
+        stored value to the max anyway, and Manual mode persists it on stop.
         """
         if not status:
             return
@@ -778,6 +780,9 @@ class BoilerControllerCoordinator(DataUpdateCoordinator):
         if data.get("min_heating_watts", 0) > parsed:
             data["min_heating_watts"] = parsed
             self._persist_options(min_heating_watts=parsed)
+        if data.get("target_watts", 0) > parsed:
+            # The device already clamped its own target; keep Target Power in step.
+            data["target_watts"] = parsed
 
     @callback
     def async_persist_target_watts_on_stop(self, event: Event) -> None:

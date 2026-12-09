@@ -25,7 +25,7 @@ Set via the **Control Mode** select entity:
 
 - **Auto** - the controller computes the current grid surplus and adjusts the boiler's heating percentage automatically
 - **Manual** - heats at a fixed wattage, set via the **Target Power** number entity. In Auto/On/Off mode, **Target Power** is read-only and mirrors the wattage the controller is currently commanding (in Auto mode this is a live log of the auto-computed value), so it stays available across mode switches instead of only showing up in Manual mode. Its value is flushed to storage right before Home Assistant shuts down, so it survives a restart without writing to disk on every Auto-mode tick.
-- **On** - heating element always at 100%
+- **On** - heating element at 100%, limited to **Max Heating Power**
 - **Off** - heating element always off
 
 ## Calibration
@@ -39,7 +39,9 @@ Both accept an optional `config_entry_id` field, required only when you have mor
 
 ## Safety limit
 
-Requested power is always clamped to the **Max Heating Power** select, which mirrors the module's own configurable ceiling (matches your meter cupboard's breaker: 3500 / 3000 / 2500 / 2000 / 1500 W). The module also enforces this ceiling itself.
+Requested power is always clamped to the **Max Heating Power** select, which mirrors the module's own configurable ceiling (matches your meter cupboard's breaker: 3500 / 3000 / 2500 / 2000 / 1500 W). The module also enforces this ceiling itself. Lowering it also lowers a **Target Power** above the new max.
+
+Without calibration, the module guesses the heating percentage for a wattage (22 W per percent); an energy or pulse meter corrects it from there. Calibrate (see [Calibration](#calibration)) for an accurate wattage.
 
 **Minimum Heating Power** sets a floor (in watts) that's applied only in **Auto** mode - useful for boilers that need to stay powered (e.g. for WiFi) even without solar surplus. It has no effect in Manual, On, or Off mode.
 
