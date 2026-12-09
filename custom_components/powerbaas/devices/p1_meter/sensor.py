@@ -271,13 +271,13 @@ class PowerBaasSensor(CoordinatorEntity, SensorEntity):
     def native_value(self):
         data = self.coordinator.data
         try:
-            if self._attr_device_class == "timestamp":
-                for key in self._path:
-                    data = data.get(key, {}) if isinstance(data, dict) else None
-                return _parse_timestamp(data) if isinstance(data, str) else None
-
+            # A missing key (e.g. no dynamicPrices without a dynamic tariff)
+            # gives None, never the {} HA refuses as a sensor's state.
             for key in self._path:
-                data = data.get(key, {})
+                data = data.get(key) if isinstance(data, dict) else None
+
+            if self._attr_device_class == "timestamp":
+                return _parse_timestamp(data) if isinstance(data, str) else None
 
             if isinstance(data, (int, float)):
                 value = data / self._multiplier if self._multiplier else data
@@ -292,7 +292,11 @@ class PowerBaasSensor(CoordinatorEntity, SensorEntity):
                 self._last_value = value
                 return value
 
-            return data
+            # Only a sensor without a unit (Firmware Version) shows text; a
+            # sensor with a unit must have a number, or HA won't add it.
+            if isinstance(data, str) and self._attr_native_unit_of_measurement is None:
+                return data
+            return None
 
         except Exception as err:
             _LOGGER.warning("Error accessing sensor path %s: %s", self._path, err)
