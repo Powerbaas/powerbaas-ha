@@ -26,7 +26,9 @@ Set via the **Control Mode** select entity:
 - **Auto** - the controller computes the current grid surplus and adjusts the boiler's heating percentage automatically
 - **Manual** - heats at a fixed wattage, set via the **Target Power** number entity. In Auto/On/Off mode, **Target Power** is read-only and mirrors the wattage the controller is currently commanding (in Auto mode this is a live log of the auto-computed value), so it stays available across mode switches instead of only showing up in Manual mode. Its value is flushed to storage right before Home Assistant shuts down, so it survives a restart without writing to disk on every Auto-mode tick.
 - **On** - heating element at 100%, limited to **Max Heating Power**
-- **Off** - heating element always off
+- **Off** - heating element off
+
+The Control Mode is what Home Assistant does, not a setting on the module: Home Assistant sends On (100%), Off (0%) or the Manual target once, when the mode (or Target Power) changes or Home Assistant starts. Auto sends a new target whenever the power sensor changes. Heating set on the module itself (its web interface or API) stays as it is until Home Assistant sends again, and the Control Mode doesn't change with it. So the module can heat while the Control Mode shows Off.
 
 ## Calibration
 
