@@ -9,6 +9,8 @@ This Home Assistant integration connects your Powerbaas devices to Home Assistan
 
 ## Installation
 
+A step-by-step installation manual with screenshots, from installing to adding every device type: [English (PDF)](docs/manual/Powerbaas-Home-Assistant-manual-en.pdf) · [Nederlands (PDF)](docs/manual/Powerbaas-Home-Assistant-manual-nl.pdf).
+
 ### Via HACS (Recommended)
 1. Navigate to HACS → Integrations → "+ Explore & Download Repos"
 2. Search for "Powerbaas"
