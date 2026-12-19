@@ -20,8 +20,14 @@ from custom_components.powerbaas.devices.modbus.sensor import (
     solar_value,
 )
 
-# /api/solar as the stick reports it while the inverter is off.
+# /api/solar while the inverter is off and the stick hasn't read it since it booted.
 INVERTER_OFFLINE = {"current": 0, "today": 0, "total": 0, "status": "Offline", "inverter": "solax_x1_aa55", "online": False}
+# /api/solar from a real stick in the evening: the inverter ran today and is off
+# now, and the firmware keeps reporting the last today/total it read.
+INVERTER_OFF_AFTER_RUNNING = {
+    "current": 0, "today": 0.20000000298023224, "total": 24223.30078125,
+    "status": "Offline", "inverter": "solax_x1_aa55", "online": False,
+}
 
 
 def _sensor(
@@ -53,12 +59,26 @@ def _sensor(
     )
 
 
+@pytest.mark.parametrize(("field", "expected"), [("today", 0.2), ("total", 24223.301)])
+def test_inverter_off_after_running_keeps_firmware_totals(field: str, expected: float) -> None:
+    """Regression: today/total went unavailable in the evening although the stick
+    still reported them - they were dropped whenever online was false."""
+    assert solar_value(field, INVERTER_OFF_AFTER_RUNNING) == expected
+
+
+def test_energy_sensor_shows_firmware_totals_with_inverter_off_on_first_poll() -> None:
+    """Right after installing or restarting at night, with no remembered value."""
+    sensor = _sensor(SOLAR_SENSORS, "solar_energy_total", {"reading": INVERTER_OFF_AFTER_RUNNING}, cls=ModbusEnergySensor)
+    assert sensor.available is True
+    assert sensor.native_value == 24223.301
+
+
 def test_inverter_offline_reports_zero_watts() -> None:
     assert solar_value("current", INVERTER_OFFLINE) == 0
 
 
 @pytest.mark.parametrize("field", ["today", "total"])
-def test_inverter_offline_energy_is_unavailable_not_zero(field: str) -> None:
+def test_not_read_since_boot_energy_has_no_value_not_zero(field: str) -> None:
     """total_increasing dropping to 0 is a meter reset to HA: it would book the
     whole lifetime total again once the inverter comes back."""
     assert solar_value(field, INVERTER_OFFLINE) is None
@@ -68,8 +88,8 @@ def test_zero_total_is_never_valid_even_when_online() -> None:
     assert solar_value("total", {"total": 0, "online": True}) is None
 
 
-def test_zero_today_is_valid_while_online() -> None:
-    assert solar_value("today", {"today": 0, "online": True}) == 0
+def test_zero_today_is_valid_with_a_real_total() -> None:
+    assert solar_value("today", {"today": 0, "total": 7890.1, "online": True}) == 0
 
 
 def test_online_solar_values_pass_through() -> None:

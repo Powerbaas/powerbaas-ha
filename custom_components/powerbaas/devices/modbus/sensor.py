@@ -64,22 +64,24 @@ def solar_value(field: str, reading: dict) -> Any:
     """Fresh value of a /api/solar field, or None when the reading has none.
 
     While the inverter is offline (e.g. at night, with the stick powered
-    separately) the firmware reports current/today/total as 0. Power really
-    is 0 W then, but a total_increasing energy sensor dropping to 0 reads as
-    a meter reset to Home Assistant: once the inverter is back, the Energy
-    dashboard would book the whole lifetime total as today's production.
-    So today/total have no fresh value then (ModbusEnergySensor keeps its
-    last one), and a total of 0 is never valid.
+    separately) power is 0 W. The firmware keeps reporting the last
+    today/total it read, so those stay valid - except before it has read the
+    inverter at all since it booted: then it reports total 0 (and today 0).
+    A total_increasing energy sensor dropping to 0 reads as a meter reset to
+    Home Assistant, and once the inverter is back the Energy dashboard would
+    book the whole lifetime total as today's production. So with a total of
+    0 neither today nor total has a fresh value (ModbusEnergySensor keeps or
+    restores its last one). Both are rounded to Wh: the firmware's float32
+    values carry noise like 24223.30078125.
     """
     value = reading.get(field)
-    online = reading.get("online") is not False
     if field == "current":
-        return value if online else 0
+        return value if reading.get("online") is not False else 0
     if field in ("today", "total"):
-        if not online or not isinstance(value, (int, float)):
+        total = reading.get("total")
+        if not isinstance(value, (int, float)) or not isinstance(total, (int, float)) or total <= 0:
             return None
-        if field == "total" and value <= 0:
-            return None
+        return round(value, 3)
     return value
 
 
