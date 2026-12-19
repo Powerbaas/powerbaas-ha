@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from types import SimpleNamespace
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -14,6 +14,7 @@ from custom_components.powerbaas.devices.modbus.const import (
     SOLAR_SENSORS,
 )
 from custom_components.powerbaas.devices.modbus.sensor import (
+    ModbusEnergySensor,
     ModbusFieldSensor,
     async_setup_entry,
     solar_value,
@@ -23,7 +24,9 @@ from custom_components.powerbaas.devices.modbus.sensor import (
 INVERTER_OFFLINE = {"current": 0, "today": 0, "total": 0, "status": "Offline", "inverter": "solax_x1_aa55", "online": False}
 
 
-def _sensor(table, suffix: str, data: dict, *, role: str = "solar", online: bool = True) -> ModbusFieldSensor:
+def _sensor(
+    table, suffix: str, data: dict, *, role: str = "solar", online: bool = True, cls=ModbusFieldSensor
+) -> ModbusFieldSensor:
     coordinator = SimpleNamespace(
         data=data,
         role=role,
@@ -35,7 +38,7 @@ def _sensor(table, suffix: str, data: dict, *, role: str = "solar", online: bool
     name, path, unit, device_class, state_class, multiplier, entity_category, icon, unique_suffix = field
     entry = MagicMock()
     entry.entry_id = "modbus_entry"
-    return ModbusFieldSensor(
+    return cls(
         coordinator,
         entry,
         name=name,
@@ -77,9 +80,46 @@ def test_online_solar_values_pass_through() -> None:
     assert solar_value("status", reading) == "Normal"
 
 
-def test_solar_energy_sensor_unavailable_while_inverter_offline() -> None:
-    sensor = _sensor(SOLAR_SENSORS, "solar_energy_total", {"reading": INVERTER_OFFLINE})
+ONLINE = {"current": 1234, "today": 5.6, "total": 7890.1, "status": "Normal", "online": True}
+
+
+@pytest.mark.parametrize(("suffix", "expected"), [("solar_energy_today", 5.6), ("solar_energy_total", 7890.1)])
+def test_energy_keeps_last_value_while_inverter_offline(suffix: str, expected: float) -> None:
+    """At night the day's and lifetime production are still known: keep showing them."""
+    sensor = _sensor(SOLAR_SENSORS, suffix, {"reading": ONLINE}, cls=ModbusEnergySensor)
+    assert sensor.native_value == expected
+
+    sensor.coordinator.data = {"reading": INVERTER_OFFLINE}
+
+    assert sensor.available is True
+    assert sensor.native_value == expected
+
+
+def test_energy_without_any_value_yet_is_unavailable() -> None:
+    sensor = _sensor(SOLAR_SENSORS, "solar_energy_total", {"reading": INVERTER_OFFLINE}, cls=ModbusEnergySensor)
     assert sensor.available is False
+
+
+def test_energy_unavailable_while_stick_offline() -> None:
+    sensor = _sensor(SOLAR_SENSORS, "solar_energy_total", {"reading": ONLINE}, cls=ModbusEnergySensor)
+    assert sensor.native_value == 7890.1
+
+    sensor.coordinator.device_online = False
+
+    assert sensor.available is False
+
+
+async def test_energy_restores_last_value_after_restart() -> None:
+    """A Home Assistant restart at night must not leave the totals unavailable until sunrise."""
+    sensor = _sensor(SOLAR_SENSORS, "solar_energy_total", {"reading": INVERTER_OFFLINE}, cls=ModbusEnergySensor)
+    sensor.async_get_last_sensor_data = AsyncMock(return_value=SimpleNamespace(native_value=7890.1))
+    with patch(
+        "homeassistant.helpers.update_coordinator.CoordinatorEntity.async_added_to_hass", AsyncMock()
+    ):
+        await sensor.async_added_to_hass()
+
+    assert sensor.available is True
+    assert sensor.native_value == 7890.1
 
 
 def test_solar_power_sensor_shows_zero_while_inverter_offline() -> None:
@@ -143,5 +183,7 @@ async def test_entities_follow_role(role: str, expected: str, absent: str) -> No
     unique_ids = {entity.unique_id for entity in added}
     assert f"modbus_entry_{expected}" in unique_ids
     assert f"modbus_entry_{absent}" not in unique_ids
+    energy = [entity for entity in added if entity.device_class == "energy"]
+    assert all(isinstance(entity, ModbusEnergySensor) for entity in energy)
     assert "modbus_entry_status" in unique_ids
     assert all(entity.should_poll is False for entity in added)

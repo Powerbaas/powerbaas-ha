@@ -27,7 +27,7 @@ You can change the URL, update interval and power source later from the integrat
 What happens when the inverter switches off depends on how the stick gets its power:
 
 - **Powered by the inverter**: the stick goes down too, and all its sensors go `unavailable` until the morning. Turn on **The stick is powered by the inverter**, so this doesn't raise a repair issue every night.
-- **Powered separately**: the stick stays online and reports the inverter as offline. **Power** then shows 0 W, and **Energy Today** / **Energy Total** go `unavailable`. The stick reports 0 kWh for those while the inverter is off, and Home Assistant would read a drop to 0 as a meter reset: the Energy dashboard would book the whole lifetime total again once the inverter is back. An **Energy Total** of 0 is never used for that reason.
+- **Powered separately**: the stick stays online and reports the inverter as offline. **Power** then shows 0 W, and **Energy Today** / **Energy Total** keep their last value. The stick reports 0 kWh for those while the inverter is off, but Home Assistant would read a drop to 0 as a meter reset: the Energy dashboard would book the whole lifetime total again once the inverter is back. So that 0 is ignored, and an **Energy Total** of 0 is never used. The last value is also restored after a Home Assistant restart. Energy Today shows the last day's production until the inverter starts again the next morning.
 
 ## Offline detection
 

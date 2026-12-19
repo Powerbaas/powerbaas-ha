@@ -5,7 +5,7 @@ import logging
 from datetime import datetime
 from typing import Any
 
-from homeassistant.components.sensor import SensorEntity
+from homeassistant.components.sensor import RestoreSensor, SensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import DeviceInfo, EntityCategory
@@ -61,14 +61,15 @@ def _parse_local_timestamp(value) -> datetime | None:
 
 
 def solar_value(field: str, reading: dict) -> Any:
-    """Value of a /api/solar field, or None when it must show unavailable.
+    """Fresh value of a /api/solar field, or None when the reading has none.
 
     While the inverter is offline (e.g. at night, with the stick powered
     separately) the firmware reports current/today/total as 0. Power really
     is 0 W then, but a total_increasing energy sensor dropping to 0 reads as
     a meter reset to Home Assistant: once the inverter is back, the Energy
     dashboard would book the whole lifetime total as today's production.
-    So energy goes unavailable instead, and a total of 0 is never valid.
+    So today/total have no fresh value then (ModbusEnergySensor keeps its
+    last one), and a total of 0 is never valid.
     """
     value = reading.get(field)
     online = reading.get("online") is not False
@@ -93,8 +94,9 @@ async def async_setup_entry(
     for name, path, unit, device_class, state_class, multiplier, entity_category, icon, unique_suffix in (
         role_sensors + DIAGNOSTIC_SENSORS
     ):
+        sensor_class = ModbusEnergySensor if device_class == "energy" else ModbusFieldSensor
         entities.append(
-            ModbusFieldSensor(
+            sensor_class(
                 coordinator,
                 entry,
                 name=name,
@@ -189,3 +191,36 @@ class ModbusFieldSensor(CoordinatorEntity, SensorEntity):
     @property
     def native_value(self):
         return self._value()
+
+
+class ModbusEnergySensor(ModbusFieldSensor, RestoreSensor):
+    """Energy Today / Energy Total: keeps its last value while the inverter is offline.
+
+    At night (stick powered separately) the inverter reports no production
+    totals, but the day's and lifetime production haven't gone anywhere, so
+    the sensor keeps showing the last valid value rather than going
+    unavailable. The value is also restored after a Home Assistant restart,
+    so a restart at night doesn't leave it unavailable until sunrise. Only
+    the stick itself being unreachable (device_online) makes it unavailable.
+    """
+
+    _last_valid: float | None = None
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        if self._last_valid is not None:
+            return
+        last = await self.async_get_last_sensor_data()
+        if last is None or last.native_value is None:
+            return
+        try:
+            self._last_valid = float(last.native_value)
+        except (TypeError, ValueError):
+            return
+
+    def _value(self):
+        value = super()._value()
+        if value is not None:
+            self._last_valid = value
+            return value
+        return self._last_valid
