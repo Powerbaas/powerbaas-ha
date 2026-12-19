@@ -6,7 +6,7 @@ testing.
 
 ## Repo layout
 
-- `custom_components/powerbaas/` - the Home Assistant integration (HACS package). Each device type (`devices/boiler_controller/`, `devices/p1_meter/`, `devices/airco_bridge/`, `devices/rgb/`) has its own client, controller/coordinator, and entity platform files (`sensor.py`, `number.py`, `select.py`, `climate.py`, `light.py`, `switch.py`).
+- `custom_components/powerbaas/` - the Home Assistant integration (HACS package). Each device type (`devices/boiler_controller/`, `devices/p1_meter/`, `devices/airco_bridge/`, `devices/rgb/`, `devices/modbus/`) has its own client, controller/coordinator, and entity platform files (`sensor.py`, `number.py`, `select.py`, `climate.py`, `light.py`, `switch.py`).
 
 ## Conventions
 
@@ -60,9 +60,17 @@ Powerbaas RGB's poll interval is the same kind of fixed default
 (`DEFAULT_POLL_INTERVAL` 10s in `rgb/const.py`) - there is no
 config/options flow field for it.
 
+Powerbaas Modbus's `scan_interval` is a real, user-configurable setting
+too (3-60s, `SCAN_INTERVAL_SCHEMA` in `modbus/config_flow.py`), in both the
+initial config flow and the options flow. It only drives the role's reading
+(`/api/solar` or `/api/battery`); `/api/device` + `/api/system` are
+refreshed inside the same poll on a fixed `INFO_REFRESH_INTERVAL` (60s) and
+`/api/firmware/check` on `FIRMWARE_CHECK_INTERVAL` (6h), see
+`modbus/const.py`, so a 3s interval doesn't multiply the load on the ESP.
+
 This matters for anything that scales behavior off a device's poll/scan
-interval (e.g. request timeouts) - only the P1 meter currently has a real
-setting to scale against.
+interval (e.g. request timeouts) - only the P1 meter and Powerbaas Modbus
+currently have a real setting to scale against.
 
 The P1 meter's connected-battery endpoint (`BATTERY_API_PATH`, polled by its
 own `battery_coordinator`) is deliberately *not* tied to the meter's
@@ -91,7 +99,7 @@ coordinator's `async_config_entry_first_refresh()` already guarantees
 Every device type must handle the device being unreachable, both at setup
 time and during ongoing polling - this is not optional and should be built
 in from the first version of a new device type, not added later. P1 meter,
-Boiler Controller, Airco Bridge, and RGB all follow the same pattern:
+Boiler Controller, Airco Bridge, RGB and Modbus all follow the same pattern:
 
 - **Setup gate**: before creating the coordinator, call the client's
   `async_test_connection()` (or equivalent) and raise `ConfigEntryNotReady`
@@ -113,8 +121,16 @@ Boiler Controller, Airco Bridge, and RGB all follow the same pattern:
   reports "Online"/"Offline" as its state, so the device's connectivity is
   visible even while every other entity is unavailable.
 
-All four device types are now built on Home Assistant's
-`DataUpdateCoordinator` (P1 meter, RGB, Airco Bridge, and Boiler Controller -
+Powerbaas Modbus has one deliberate exception: its "The stick is powered
+by the inverter" option (`CONF_POWERED_BY_INVERTER` in `modbus/const.py`).
+A stick that takes its power from the inverter goes down with it every
+night, so with that option on, going offline skips *only* the repair issue -
+`device_online`, entity availability, the status sensor and the listener
+notification all behave as usual. Don't extend this to other device types
+without a similar "expected to be down" reason.
+
+All five device types are built on Home Assistant's
+`DataUpdateCoordinator` (P1 meter, RGB, Airco Bridge, Modbus, and Boiler Controller -
 the latter migrated from a hand-rolled `asyncio` poll loop plus
 `async_dispatcher_send` signals; see `boiler_controller/coordinator.py`).
 Be aware that `DataUpdateCoordinator._async_refresh()` only calls
@@ -129,7 +145,7 @@ stuck showing "available" unless the code where `device_online` flips
 explicitly calls `self.async_update_listeners()` (and again on recovery).
 This bit RGB and Airco Bridge in practice, and Boiler Controller's migration
 carried the same fix forward - see `_register_failure`/`_register_success`
-in `devices/{airco_bridge,rgb,boiler_controller}/{__init__,coordinator}.py`,
+in `devices/{airco_bridge,rgb,modbus,boiler_controller}/{__init__,coordinator}.py`,
 and the regression test in
 `tests/airco_bridge/test_airco_setup.py::test_listeners_notified_when_device_goes_offline`.
 
