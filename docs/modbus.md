@@ -7,9 +7,10 @@ Reads a Powerbaas Modbus stick from Home Assistant. The stick connects over RS48
 The stick has a role, set in its own web UI: **solar** (reads an inverter) or **battery** (reads a battery). Home Assistant reads the role from `/api/device` and creates the matching sensors.
 
 - `/api/solar` or `/api/battery` (depending on the role) is polled on the update interval (3-60 seconds, default 10).
+- `/api/solar/details` (role solar) is polled on its own details interval (10-300 seconds, default 30), and only while at least one of its sensors is enabled. See [Inverter details](#inverter-details).
 - `/api/device` and `/api/system` are refreshed once a minute, `/api/firmware/check` every 6 hours. These are best-effort: when one fails, its last values are kept.
 
-Changing the role on the stick reloads the integration within a minute, so the sensors match the new role.
+Changing the role on the stick reloads the integration within a minute, so the sensors match the new role. Selecting another inverter profile reloads it too, so the details sensors match the new inverter.
 
 The integration only reads. Profiles, the battery setpoint and firmware updates are managed in the stick's own web UI.
 
@@ -18,9 +19,9 @@ The integration only reads. Profiles, the battery setpoint and firmware updates 
 1. Go to Settings → Devices & Services → Add Integration
 2. Search for "Powerbaas" and choose **Powerbaas Modbus** in the device type menu
 3. Sticks on the local network are auto-discovered (hostnames starting with `pb-modbus-`) via zeroconf; you can also enter the URL manually (e.g. `http://pb-modbus-xxxx.local`). The URL must point to a Powerbaas Modbus (`/api/system` reports `product: powerbaas-modbus`).
-4. Set the **update interval** and whether **the stick is powered by the inverter** (see below)
+4. Set the **update interval**, the **details update interval** and whether **the stick is powered by the inverter** (see below)
 
-You can change the URL, update interval and power source later from the integration's options.
+You can change the URL, update intervals and power source later from the integration's options.
 
 ## Inverter off at night
 
@@ -58,4 +59,31 @@ Both roles (diagnostic):
 - `Status` - Online / Offline, always available
 - `Firmware Version`, `Latest Firmware Version`, `WiFi Strength`, `Up Since`, `IP Address`, `Device Role`
 
+Role **solar**, inverter details: see below.
+
 The device's model is the inverter profile (solar) or battery device (battery) the stick reports.
+
+## Inverter details
+
+Many inverters report more than power and energy: PV strings, AC voltage and frequency, temperature, fault values. The stick serves those on `/api/solar/details`, and what's in there differs per inverter profile. So the integration doesn't use a fixed list: every number or text in the response becomes a sensor, named after its place in the response, with a unit taken from the name of its last key.
+
+For a Solax X1 that gives, among others:
+
+| Response | Sensor | Unit |
+|---|---|---|
+| `pv[0].voltage` | PV 1 Voltage | V |
+| `pv[1].power` | PV 2 Power | W |
+| `ac.frequency` | AC Frequency | Hz |
+| `temperature` | Temperature | °C |
+| `runtimeHours` | Runtime | h |
+| `faultValues.gfcMa` | Fault GFC (diagnostic) | mA |
+| `info.serial` | Inverter Serial (diagnostic) | |
+| `errors` | Errors (diagnostic): the number of errors, with the list as the `items` attribute | |
+
+Units come from the last word of the key: `voltage` V, `current` A, `power` W, `frequency` Hz, `temperature` °C, `...Ma` mA, `...Hours` h, `today` / `total` / `...Kwh` kWh. A key with another name becomes a sensor without a unit.
+
+- **All details sensors start disabled.** Enable the ones you want on the device page. While none is enabled, the details aren't read at all.
+- `today`, `total` and `ac.power` are left out: `Energy Today`, `Energy Total` and `Power` already have them. So are the response's own fields (`inverter`, `supported`, `online`, `valid`, `reportBytes`) and empty values.
+- A profile without details (`"supported": false`, e.g. SAJ Zonneplan) gets no details sensors.
+- A field that shows up later gets its sensor without a restart. A field that is no longer reported shows as `unavailable`.
+- While the inverter is off (`/api/solar` reports it offline, or the details aren't `valid`), W and A values show 0; other values show what the stick reports.

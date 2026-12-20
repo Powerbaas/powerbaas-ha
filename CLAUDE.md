@@ -67,6 +67,12 @@ initial config flow and the options flow. It only drives the role's reading
 refreshed inside the same poll on a fixed `INFO_REFRESH_INTERVAL` (60s) and
 `/api/firmware/check` on `FIRMWARE_CHECK_INTERVAL` (6h), see
 `modbus/const.py`, so a 3s interval doesn't multiply the load on the ESP.
+`/api/solar/details` has its own `details_interval` setting (10-300s,
+default 30, `DETAILS_INTERVAL_SCHEMA`) and its own coordinator
+(`ModbusDetailsCoordinator`). Its sensors are derived from the response
+(`modbus/details.py`), all start disabled, and a `DataUpdateCoordinator`
+only polls while it has listeners - so the details aren't read at all
+until a user enables one of them. Keep it that way.
 
 This matters for anything that scales behavior off a device's poll/scan
 interval (e.g. request timeouts) - only the P1 meter and Powerbaas Modbus
