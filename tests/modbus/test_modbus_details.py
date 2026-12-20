@@ -13,10 +13,10 @@ from custom_components.powerbaas.devices.modbus import details as details_mod
 from custom_components.powerbaas.devices.modbus.details import discover, flatten
 from custom_components.powerbaas.devices.modbus.sensor import ModbusDetailSensor, async_setup_entry
 
-# /api/solar/details from a real Solax X1 (stick 192.168.30.50), producing.
+# /api/solar/details from a real Solax X1, producing (serial made up).
 SOLAX = {
     "inverter": "solax_x1_aa55", "supported": True, "online": True, "valid": True,
-    "info": {"model": "", "manufacturer": "solax", "serial": "XBE362FB088100", "firmware": "V1.00",
+    "info": {"model": "", "manufacturer": "solax", "serial": "XBE000SIM00001", "firmware": "V1.00",
              "ratedPower": "", "ratedBusVoltage": "3600", "phases": 1},
     "mode": 2, "modeText": "Normal", "temperature": 25, "today": 1.2, "total": 24224.5, "runtimeHours": 29311,
     "pv": [{"voltage": 79.9, "current": 0.3, "power": 24}, {"voltage": 80.9, "current": 0.1, "power": 8}],
@@ -136,7 +136,7 @@ def _detail_sensor(key: str, details=SOLAX, reading=SOLAR_ONLINE, *, online=True
 def test_detail_sensor_values() -> None:
     assert _detail_sensor("pv_1_voltage").native_value == 79.9
     assert _detail_sensor("pv_2_power").native_value == 8
-    assert _detail_sensor("info_serial").native_value == "XBE362FB088100"
+    assert _detail_sensor("info_serial").native_value == "XBE000SIM00001"
     assert _detail_sensor("info_rated_bus_voltage").native_value == "3600"
     assert _detail_sensor("pv_1_voltage").unique_id == "modbus_entry_details_pv_1_voltage"
 
