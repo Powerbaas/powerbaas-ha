@@ -20,13 +20,17 @@ from ...const import (
     config_entry_unique_id,
 )
 from .const import (
+    CONF_DETAILS_INTERVAL,
     CONF_DEVICE_ID,
     CONF_DEVICE_URL,
     CONF_POWERED_BY_INVERTER,
     CONF_SCAN_INTERVAL,
+    DEFAULT_DETAILS_INTERVAL,
     DEFAULT_NAME,
     DEFAULT_SCAN_INTERVAL,
+    MAX_DETAILS_INTERVAL,
     MAX_SCAN_INTERVAL,
+    MIN_DETAILS_INTERVAL,
     MIN_SCAN_INTERVAL,
     MODBUS_HOST_PREFIX,
     MODBUS_PRODUCT,
@@ -36,6 +40,10 @@ _LOGGER = logging.getLogger(__name__)
 
 SCAN_INTERVAL_SCHEMA = vol.All(
     vol.Coerce(int), vol.Range(min=MIN_SCAN_INTERVAL, max=MAX_SCAN_INTERVAL)
+)
+
+DETAILS_INTERVAL_SCHEMA = vol.All(
+    vol.Coerce(int), vol.Range(min=MIN_DETAILS_INTERVAL, max=MAX_DETAILS_INTERVAL)
 )
 
 # Results of _async_check_modbus()
@@ -136,6 +144,10 @@ def _device_config_schema(defaults: dict) -> vol.Schema:
             default=defaults.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
         ): SCAN_INTERVAL_SCHEMA,
         vol.Required(
+            CONF_DETAILS_INTERVAL,
+            default=defaults.get(CONF_DETAILS_INTERVAL, DEFAULT_DETAILS_INTERVAL),
+        ): DETAILS_INTERVAL_SCHEMA,
+        vol.Required(
             CONF_POWERED_BY_INVERTER,
             default=defaults.get(CONF_POWERED_BY_INVERTER, False),
         ): bool,
@@ -194,6 +206,7 @@ class ModbusFlowMixin:
         defaults = {
             CONF_DEVICE_URL: _normalize_url(self.data.get(CONF_DEVICE_URL, "")),
             CONF_SCAN_INTERVAL: self.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
+            CONF_DETAILS_INTERVAL: self.data.get(CONF_DETAILS_INTERVAL, DEFAULT_DETAILS_INTERVAL),
             CONF_POWERED_BY_INVERTER: self.data.get(CONF_POWERED_BY_INVERTER, False),
         }
 
@@ -223,6 +236,7 @@ class ModbusFlowMixin:
                         CONF_DEVICE_URL: device_url,
                         CONF_DEVICE_ID: device_id,
                         CONF_SCAN_INTERVAL: user_input[CONF_SCAN_INTERVAL],
+                        CONF_DETAILS_INTERVAL: user_input[CONF_DETAILS_INTERVAL],
                         CONF_POWERED_BY_INVERTER: user_input[CONF_POWERED_BY_INVERTER],
                     })
                     return self.async_create_entry(
@@ -258,12 +272,13 @@ class ModbusOptionsFlow(config_entries.OptionsFlow):
     async_step_init = async_step_modbus_init
 
     async def async_step_modbus_device_config(self, user_input=None):
-        """Update the Powerbaas Modbus URL, poll interval and power source."""
+        """Update the Powerbaas Modbus URL, poll intervals and power source."""
         errors = {}
         data = self._config_entry.data
         defaults = {
             CONF_DEVICE_URL: _normalize_url(data.get(CONF_DEVICE_URL, "")),
             CONF_SCAN_INTERVAL: data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
+            CONF_DETAILS_INTERVAL: data.get(CONF_DETAILS_INTERVAL, DEFAULT_DETAILS_INTERVAL),
             CONF_POWERED_BY_INVERTER: data.get(CONF_POWERED_BY_INVERTER, False),
         }
 
@@ -286,6 +301,7 @@ class ModbusOptionsFlow(config_entries.OptionsFlow):
                     new_data.update({
                         CONF_DEVICE_URL: device_url,
                         CONF_SCAN_INTERVAL: user_input[CONF_SCAN_INTERVAL],
+                        CONF_DETAILS_INTERVAL: user_input[CONF_DETAILS_INTERVAL],
                         CONF_POWERED_BY_INVERTER: user_input[CONF_POWERED_BY_INVERTER],
                     })
                     if device_id:

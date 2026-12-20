@@ -127,9 +127,11 @@
         "data": {
           "device_url": "Device Base URL",
           "scan_interval": "Update interval (seconds, 3-60)",
+          "details_interval": "Details update interval (seconds, 10-300)",
           "powered_by_inverter": "The stick is powered by the inverter"
         },
         "data_description": {
+          "details_interval": "How often the inverter's extra details are read (PV strings, AC values and the like - which ones depends on the inverter). Their sensors all start disabled: enable the ones you want on the device page. Nothing is read while none of them is enabled.",
           "powered_by_inverter": "Turn on if the stick takes its power from the inverter. It then goes offline every night together with the inverter, so no repair issue is raised for that. Its sensors still show as unavailable while it's offline."
         }
       },
@@ -302,13 +304,15 @@
       },
       "modbus_device_config": {
         "title": "Update Powerbaas Modbus Settings",
-        "description": "Adjust the Powerbaas Modbus URL, update interval and power source.",
+        "description": "Adjust the Powerbaas Modbus URL, update intervals and power source.",
         "data": {
           "device_url": "Device Base URL",
           "scan_interval": "Update interval (seconds, 3-60)",
+          "details_interval": "Details update interval (seconds, 10-300)",
           "powered_by_inverter": "The stick is powered by the inverter"
         },
         "data_description": {
+          "details_interval": "How often the inverter's extra details are read (PV strings, AC values and the like - which ones depends on the inverter). Their sensors all start disabled: enable the ones you want on the device page. Nothing is read while none of them is enabled.",
           "powered_by_inverter": "Turn on if the stick takes its power from the inverter. It then goes offline every night together with the inverter, so no repair issue is raised for that. Its sensors still show as unavailable while it's offline."
         }
       },

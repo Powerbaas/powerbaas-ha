@@ -18,12 +18,18 @@ from custom_components.powerbaas.devices.modbus.config_flow import (
     modbus_device_id,
 )
 from custom_components.powerbaas.devices.modbus.const import (
+    CONF_DETAILS_INTERVAL,
     CONF_DEVICE_URL,
     CONF_POWERED_BY_INVERTER,
     CONF_SCAN_INTERVAL,
 )
 
-USER_INPUT = {CONF_DEVICE_URL: "http://192.168.30.50/", CONF_SCAN_INTERVAL: 3, CONF_POWERED_BY_INVERTER: True}
+USER_INPUT = {
+    CONF_DEVICE_URL: "http://192.168.30.50/",
+    CONF_SCAN_INTERVAL: 3,
+    CONF_DETAILS_INTERVAL: 45,
+    CONF_POWERED_BY_INVERTER: True,
+}
 
 
 class _FakeFlow(ModbusFlowMixin):
@@ -81,6 +87,7 @@ async def test_device_config_creates_entry_with_options(monkeypatch: pytest.Monk
     assert flow.created["title"] == "Omvormer"
     assert data[CONF_DEVICE_URL] == "http://192.168.30.50"
     assert data[CONF_SCAN_INTERVAL] == 3
+    assert data[CONF_DETAILS_INTERVAL] == 45
     assert data[CONF_POWERED_BY_INVERTER] is True
     assert data["device_id"] == "192.168.30.50"
     assert flow.unique_id == "modbus:192.168.30.50"
@@ -182,5 +189,22 @@ async def test_options_flow_updates_entry_and_reloads(monkeypatch: pytest.Monkey
     assert result == {"type": "create_entry"}
     new_data = update_entry.call_args.kwargs["data"]
     assert new_data[CONF_SCAN_INTERVAL] == 3
+    assert new_data[CONF_DETAILS_INTERVAL] == 45
     assert new_data[CONF_POWERED_BY_INVERTER] is True
     flow.hass.config_entries.async_reload.assert_awaited_once_with("modbus_entry")
+
+
+@pytest.mark.parametrize(("value", "valid"), [(9, False), (10, True), (30, True), (300, True), (301, False)])
+def test_details_interval_range(value: int, valid: bool) -> None:
+    schema = modbus_flow._device_config_schema({})
+    data = {**USER_INPUT, CONF_DETAILS_INTERVAL: value}
+    if valid:
+        assert schema(data)[CONF_DETAILS_INTERVAL] == value
+    else:
+        with pytest.raises(Exception):
+            schema(data)
+
+
+def test_details_interval_defaults_to_30_seconds() -> None:
+    data = {k: v for k, v in USER_INPUT.items() if k != CONF_DETAILS_INTERVAL}
+    assert modbus_flow._device_config_schema({})(data)[CONF_DETAILS_INTERVAL] == 30

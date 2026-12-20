@@ -7,7 +7,7 @@ from typing import Any
 
 from homeassistant.components.sensor import RestoreSensor, SensorEntity
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import DeviceInfo, EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -21,6 +21,14 @@ from .const import (
     DISABLED_BY_DEFAULT,
     ROLE_BATTERY,
     SOLAR_SENSORS,
+)
+from .details import (
+    KIND_LIST,
+    KIND_NUMBER,
+    ZERO_WHEN_OFF_UNITS,
+    DetailField,
+    discover,
+    read_path,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -113,6 +121,45 @@ async def async_setup_entry(
             )
         )
     async_add_entities(entities)
+
+    details = hass.data[DOMAIN][entry.entry_id].get("details_coordinator")
+    if details is not None:
+        _setup_details(details, coordinator, entry, async_add_entities)
+
+
+def _setup_details(details, coordinator, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
+    """Add a (disabled) sensor per /api/solar/details field, now and as new fields show up."""
+
+    @callback
+    def add_fields(fields: list[DetailField]) -> None:
+        async_add_entities(ModbusDetailSensor(details, coordinator, entry, field) for field in fields)
+
+    fields = discover(details.data)
+    details.known_keys.update(field.key for field in fields)
+    if fields:
+        add_fields(fields)
+    details.on_new_fields = add_fields
+
+    if details.data is None:
+        # The setup read failed, so it's unknown which fields there are. Keep
+        # polling (a listener makes the coordinator poll) until one read
+        # succeeds; on_new_fields then adds the sensors.
+        unsubscribe = None
+
+        @callback
+        def stop_polling() -> None:
+            nonlocal unsubscribe
+            if unsubscribe is not None:
+                unsubscribe()
+                unsubscribe = None
+
+        @callback
+        def until_first_read() -> None:
+            if details.data is not None:
+                stop_polling()
+
+        unsubscribe = details.async_add_listener(until_first_read)
+        entry.async_on_unload(stop_polling)
 
 
 class ModbusStatusSensor(CoordinatorEntity, SensorEntity):
@@ -226,3 +273,71 @@ class ModbusEnergySensor(ModbusFieldSensor, RestoreSensor):
             self._last_valid = value
             return value
         return self._last_valid
+
+
+class ModbusDetailSensor(CoordinatorEntity, SensorEntity):
+    """One field of /api/solar/details; disabled until the user enables it.
+
+    Follows the main coordinator too: the whole device goes unavailable when
+    the stick is offline, and W/A fields read 0 while the inverter isn't
+    running (/api/solar reports it offline, or the details aren't valid).
+    """
+
+    _attr_should_poll = False
+    _attr_has_entity_name = True
+    _attr_entity_registry_enabled_default = False
+
+    def __init__(self, details, coordinator, entry: ConfigEntry, field: DetailField) -> None:
+        super().__init__(details)
+        self._main = coordinator
+        self._field = field
+        self._attr_name = field.name
+        self._attr_unique_id = f"{entry.entry_id}_details_{field.key}"
+        self._attr_native_unit_of_measurement = field.unit
+        self._attr_device_class = field.device_class
+        self._attr_state_class = field.state_class
+        self._attr_entity_category = field.entity_category
+        self._attr_icon = field.icon
+        self._attr_device_info = _device_info(coordinator, entry)
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self.async_on_remove(self._main.async_add_listener(self._handle_coordinator_update))
+
+    def _inverter_off(self) -> bool:
+        reading = (self._main.data or {}).get("reading") or {}
+        return reading.get("online") is False or (self.coordinator.data or {}).get("valid") is False
+
+    def _raw(self):
+        return read_path(self.coordinator.data, self._field.path)
+
+    def _value(self):
+        value = self._raw()
+        if self._field.kind == KIND_LIST:
+            return len(value) if isinstance(value, list) else None
+        if self._field.kind == KIND_NUMBER:
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                return None
+            if self._field.unit in ZERO_WHEN_OFF_UNITS and self._inverter_off():
+                return 0
+            return value
+        if value is None or value == "" or isinstance(value, (dict, list)):
+            return None
+        return str(value)
+
+    @property
+    def available(self) -> bool:
+        if not self._main.device_online or not self.coordinator.last_update_success:
+            return False
+        return self._value() is not None
+
+    @property
+    def native_value(self):
+        return self._value()
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        if self._field.kind != KIND_LIST:
+            return None
+        value = self._raw()
+        return {"items": value if isinstance(value, list) else []}

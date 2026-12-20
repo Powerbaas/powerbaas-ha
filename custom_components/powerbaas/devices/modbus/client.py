@@ -18,6 +18,7 @@ from .const import MAX_TIMEOUT, ROLE_BATTERY
 _LOGGER = logging.getLogger(__name__)
 
 API_SOLAR = "/api/solar"
+API_SOLAR_DETAILS = "/api/solar/details"
 API_BATTERY = "/api/battery"
 API_DEVICE = "/api/device"
 API_SYSTEM = "/api/system"
@@ -32,8 +33,9 @@ class ModbusClient:
         self.base_url = base_url.rstrip("/")
         self._session = async_get_clientsession(hass)
         self._timeout = aiohttp.ClientTimeout(total=timeout)
-        # The firmware check makes the stick query the release server, so it
-        # gets the longest timeout regardless of scan_interval.
+        # The firmware check makes the stick query the release server, and
+        # the details are polled on their own (slower) interval, so both get
+        # the longest timeout regardless of scan_interval.
         self._slow_timeout = aiohttp.ClientTimeout(total=MAX_TIMEOUT)
 
     async def _async_get(self, path: str, timeout: aiohttp.ClientTimeout) -> Optional[Dict[str, Any]]:
@@ -60,6 +62,10 @@ class ModbusClient:
         """Fetch the latest reading for the role: /api/solar or /api/battery."""
         path = API_BATTERY if role == ROLE_BATTERY else API_SOLAR
         return await self._async_get(path, self._timeout)
+
+    async def async_get_solar_details(self) -> Optional[Dict[str, Any]]:
+        """Fetch the inverter profile's extra data from /api/solar/details."""
+        return await self._async_get(API_SOLAR_DETAILS, self._slow_timeout)
 
     async def async_get_device(self) -> Optional[Dict[str, Any]]:
         """Fetch the active device role from /api/device."""

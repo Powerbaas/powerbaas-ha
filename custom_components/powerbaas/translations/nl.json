@@ -127,9 +127,11 @@
         "data": {
           "device_url": "Apparaat URL",
           "scan_interval": "Update-interval (seconden, 3-60)",
+          "details_interval": "Update-interval details (seconden, 10-300)",
           "powered_by_inverter": "De stick krijgt stroom van de omvormer"
         },
         "data_description": {
+          "details_interval": "Hoe vaak de extra gegevens van de omvormer worden uitgelezen (PV-strings, AC-waarden en dergelijke; welke precies hangt af van de omvormer). Die sensoren staan allemaal standaard uit: zet de sensoren die je wilt aan op de apparaatpagina. Zolang er geen enkele aan staat, wordt er niets uitgelezen.",
           "powered_by_inverter": "Zet aan als de stick zijn stroom uit de omvormer haalt. Hij gaat dan elke nacht samen met de omvormer offline, en daarvoor komt geen reparatiemelding. De sensoren tonen nog steeds \"unavailable\" zolang hij offline is."
         }
       },
@@ -306,9 +308,11 @@
         "data": {
           "device_url": "Apparaat URL",
           "scan_interval": "Update-interval (seconden, 3-60)",
+          "details_interval": "Update-interval details (seconden, 10-300)",
           "powered_by_inverter": "De stick krijgt stroom van de omvormer"
         },
         "data_description": {
+          "details_interval": "Hoe vaak de extra gegevens van de omvormer worden uitgelezen (PV-strings, AC-waarden en dergelijke; welke precies hangt af van de omvormer). Die sensoren staan allemaal standaard uit: zet de sensoren die je wilt aan op de apparaatpagina. Zolang er geen enkele aan staat, wordt er niets uitgelezen.",
           "powered_by_inverter": "Zet aan als de stick zijn stroom uit de omvormer haalt. Hij gaat dan elke nacht samen met de omvormer offline, en daarvoor komt geen reparatiemelding. De sensoren tonen nog steeds \"unavailable\" zolang hij offline is."
         }
       },

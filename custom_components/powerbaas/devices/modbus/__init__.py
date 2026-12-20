@@ -8,7 +8,7 @@ from __future__ import annotations
 import logging
 import time
 from datetime import timedelta
-from typing import Any
+from typing import Any, Callable
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -19,9 +19,11 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from ...const import DOMAIN, OFFLINE_AFTER_CONSECUTIVE_FAILURES
 from .client import ModbusClient
 from .const import (
+    CONF_DETAILS_INTERVAL,
     CONF_DEVICE_URL,
     CONF_POWERED_BY_INVERTER,
     CONF_SCAN_INTERVAL,
+    DEFAULT_DETAILS_INTERVAL,
     DEFAULT_NAME,
     DEFAULT_SCAN_INTERVAL,
     FIRMWARE_CHECK_INTERVAL,
@@ -30,6 +32,7 @@ from .const import (
     ROLES,
     request_timeout,
 )
+from .details import DetailField, discover
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -77,6 +80,8 @@ class ModbusCoordinator(DataUpdateCoordinator):
         self._info_fetched_at: float | None = None
         self._firmware_fetched_at: float | None = None
         self._reload_scheduled = False
+        # The inverter profile the details sensors were built for.
+        self._inverter: str | None = None
 
     async def _async_update_data(self) -> dict[str, Any]:
         reading = await self.client.async_get_reading(self.role)
@@ -85,6 +90,8 @@ class ModbusCoordinator(DataUpdateCoordinator):
             raise UpdateFailed(f"Powerbaas Modbus request failed for {self.device_name}")
 
         self._register_success()
+        if self.role == ROLE_SOLAR:
+            self._check_inverter_profile(reading.get("inverter"))
         previous = self.data or {}
         data = {
             "role": self.role,
@@ -99,7 +106,7 @@ class ModbusCoordinator(DataUpdateCoordinator):
             device = await self.client.async_get_device()
             role = _role_from(device)
             if role is not None and role != self.role:
-                self._schedule_reload(role)
+                self._schedule_reload(f"changed role from {self.role} to {role}")
             system = await self.client.async_get_system()
             if system is not None:
                 data["system"] = system.get("system") or {}
@@ -115,16 +122,20 @@ class ModbusCoordinator(DataUpdateCoordinator):
 
         return data
 
-    def _schedule_reload(self, role: str) -> None:
+    def _check_inverter_profile(self, inverter: Any) -> None:
+        """Reload when the stick switches inverter profile: other details fields."""
+        if not inverter:
+            return
+        if self._inverter is None:
+            self._inverter = inverter
+        elif inverter != self._inverter:
+            self._schedule_reload(f"switched inverter profile from {self._inverter} to {inverter}")
+
+    def _schedule_reload(self, reason: str) -> None:
         if self._reload_scheduled:
             return
         self._reload_scheduled = True
-        _LOGGER.info(
-            "Powerbaas Modbus %s changed role from %s to %s, reloading",
-            self.device_name,
-            self.role,
-            role,
-        )
+        _LOGGER.info("Powerbaas Modbus %s %s, reloading", self.device_name, reason)
         self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)
 
     def _register_failure(self) -> None:
@@ -169,6 +180,50 @@ class ModbusCoordinator(DataUpdateCoordinator):
         self._consecutive_failures = 0
 
 
+class ModbusDetailsCoordinator(DataUpdateCoordinator):
+    """Poll /api/solar/details every details_interval (solar role only).
+
+    Its sensors all start disabled, and a DataUpdateCoordinator only polls
+    while it has listeners, so the stick isn't asked for details until at
+    least one of them is enabled. The fields differ per inverter profile:
+    a field that wasn't in the response before is handed to
+    on_new_fields, which adds its sensor. Failures don't count toward the
+    offline counter, that's up to the main coordinator's reading.
+    """
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: ConfigEntry,
+        client: ModbusClient,
+        device_name: str,
+    ) -> None:
+        super().__init__(
+            hass,
+            _LOGGER,
+            name=f"{DOMAIN}_modbus_details",
+            update_interval=timedelta(
+                seconds=entry.data.get(CONF_DETAILS_INTERVAL, DEFAULT_DETAILS_INTERVAL)
+            ),
+        )
+        self.client = client
+        self.config_entry = entry
+        self.device_name = device_name
+        self.on_new_fields: Callable[[list[DetailField]], None] | None = None
+        self.known_keys: set[str] = set()
+
+    async def _async_update_data(self) -> dict[str, Any]:
+        details = await self.client.async_get_solar_details()
+        if details is None:
+            raise UpdateFailed(f"Powerbaas Modbus details request failed for {self.device_name}")
+        if self.on_new_fields is not None:
+            new = [field for field in discover(details) if field.key not in self.known_keys]
+            if new:
+                self.known_keys.update(field.key for field in new)
+                self.on_new_fields(new)
+        return details
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> dict:
     """Set up a Powerbaas Modbus device and return its runtime data."""
     device_url = entry.data.get(CONF_DEVICE_URL)
@@ -192,8 +247,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> dict:
     )
     await coordinator.async_config_entry_first_refresh()
 
+    details_coordinator = None
+    if coordinator.role == ROLE_SOLAR:
+        # One read to learn which details fields this inverter profile has,
+        # best-effort: when it fails the sensor platform retries it.
+        details_coordinator = ModbusDetailsCoordinator(hass, entry, client, device_name)
+        await details_coordinator.async_refresh()
+
     return {
         "coordinator": coordinator,
+        "details_coordinator": details_coordinator,
         "name": device_name,
         "device_url": client.base_url,
     }

@@ -21,6 +21,13 @@ DEFAULT_SCAN_INTERVAL = 10
 MIN_SCAN_INTERVAL = 3
 MAX_SCAN_INTERVAL = 60
 
+# /api/solar/details (extra, per-inverter data) is read on its own, slower
+# interval, and only while at least one of its sensors is enabled.
+CONF_DETAILS_INTERVAL = "details_interval"
+DEFAULT_DETAILS_INTERVAL = 30
+MIN_DETAILS_INTERVAL = 10
+MAX_DETAILS_INTERVAL = 300
+
 # HTTP request timeout scales with scan_interval so a slow/hung request can't
 # dominate the poll cycle - clamped to stay sane at either end of the range.
 TIMEOUT_RATIO = 0.6
