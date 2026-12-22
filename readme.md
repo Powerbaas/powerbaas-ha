@@ -1,11 +1,12 @@
 # Powerbaas Home Assistant Integration
 
-This Home Assistant integration connects your Powerbaas devices to Home Assistant. It currently supports four device types, added side by side through the same integration:
+This Home Assistant integration connects your Powerbaas devices to Home Assistant. It currently supports five device types, added side by side through the same integration:
 
 - **P1 Meter** - monitor your energy meter, solar and dynamic tariff data
 - **Boiler Controller** - use your extra solar power to heat your boiler instead of sending it back to the grid
 - **Airco Bridge** - control an air conditioner over IR, with optional room-temperature sensing
 - **Powerbaas RGB** - LED ring that follows grid power usage, or a manual color in Standalone mode
+- **Powerbaas Modbus** - reads an older solar inverter or a home battery over Modbus
 
 ## Installation
 
@@ -56,6 +57,7 @@ Go to Settings → Devices & Services → Add Integration → search for "Powerb
 - **[Boiler Controller](docs/boiler-controller.md)** - controls a Powerbaas Boiler Controller module, using your extra solar power to heat your boiler instead of sending it back to the grid
 - **[Airco Bridge](docs/airco-bridge.md)** - controls a Powerbaas Airco Bridge, sending IR commands to an air conditioner and optionally reading room temperature
 - **[Powerbaas RGB](docs/rgb.md)** - controls a Powerbaas RGB: follow meter power usage, or set color and effect in Standalone mode
+- **[Powerbaas Modbus](docs/modbus.md)** - reads a Powerbaas Modbus stick: solar power and production of an older inverter, or a home battery's power and charge level
 
 ### Boiler Controller with a home battery
 

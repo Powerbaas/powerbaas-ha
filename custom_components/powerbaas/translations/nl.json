@@ -9,7 +9,8 @@
           "p1_meter": "P1 Meter",
           "boiler_controller": "Boiler Controller",
           "airco_bridge": "Airco Bridge",
-          "rgb": "Powerbaas RGB"
+          "rgb": "Powerbaas RGB",
+          "modbus": "Powerbaas Modbus"
         }
       },
       "p1_meter": {
@@ -113,6 +114,27 @@
           "device_url": "Apparaat Basis URL"
         }
       },
+      "modbus": {
+        "title": "Powerbaas Modbus Instellen",
+        "description": "Stel de Powerbaas Modbus integratie in.",
+        "data": {
+          "name": "Integratie Naam"
+        }
+      },
+      "modbus_device_config": {
+        "title": "Powerbaas Modbus Configureren",
+        "description": "Vul de URL of het IP-adres van je Powerbaas Modbus in (bijv. {example_url}). Bij automatisch gevonden apparaten wordt dit veld vooringevuld.",
+        "data": {
+          "device_url": "Apparaat URL",
+          "scan_interval": "Update-interval (seconden, 3-60)",
+          "details_interval": "Update-interval details (seconden, 10-300)",
+          "powered_by_inverter": "De stick krijgt stroom van de omvormer"
+        },
+        "data_description": {
+          "details_interval": "Hoe vaak de extra gegevens van de omvormer worden uitgelezen (PV-strings, AC-waarden en dergelijke; welke precies hangt af van de omvormer). Die sensoren staan allemaal standaard uit: zet de sensoren die je wilt aan op de apparaatpagina. Zolang er geen enkele aan staat, wordt er niets uitgelezen.",
+          "powered_by_inverter": "Zet aan als de stick zijn stroom uit de omvormer haalt. Hij gaat dan elke nacht samen met de omvormer offline, en daarvoor komt geen reparatiemelding. De sensoren tonen \"unavailable\" zolang hij offline is, behalve Status: die toont Offline."
+        }
+      },
       "battery_priority": {
         "title": "Batterij en veiligheidsmarge",
         "description": "Heeft u een thuisbatterij? Dan laadt de batterij eerst: in Auto-modus gebruikt de boiler alleen het zonne-overschot dat de batterij niet kan opnemen, en regelt terug zodra de batterij ontlaadt. De sensoren van de batterij kiest u in de volgende stap.\n\nDe veiligheidsmarge geldt met en zonder batterij.",
@@ -181,6 +203,8 @@
       "cannot_connect_device": "Kan geen verbinding maken met de BC module",
       "cannot_connect_airco": "Kan geen verbinding maken met de Airco Bridge",
       "cannot_connect_rgb": "Kan geen verbinding maken met de Powerbaas RGB",
+      "cannot_connect_modbus": "Kan geen verbinding maken met de Powerbaas Modbus",
+      "not_modbus": "Dit apparaat is geen Powerbaas Modbus",
       "cannot_identify": "Kan het module ID niet bepalen",
       "device_in_use": "Deze module is al geconfigureerd",
       "taper_incomplete": "Vul zowel 'Langzaam laden vanaf' als het laadvermogen in, of laat beide leeg",
@@ -278,6 +302,20 @@
           "device_url": "Apparaat Basis URL"
         }
       },
+      "modbus_device_config": {
+        "title": "Powerbaas Modbus Instellingen Bijwerken",
+        "description": "Pas de URL, het update-interval en de voeding van de Powerbaas Modbus aan.",
+        "data": {
+          "device_url": "Apparaat URL",
+          "scan_interval": "Update-interval (seconden, 3-60)",
+          "details_interval": "Update-interval details (seconden, 10-300)",
+          "powered_by_inverter": "De stick krijgt stroom van de omvormer"
+        },
+        "data_description": {
+          "details_interval": "Hoe vaak de extra gegevens van de omvormer worden uitgelezen (PV-strings, AC-waarden en dergelijke; welke precies hangt af van de omvormer). Die sensoren staan allemaal standaard uit: zet de sensoren die je wilt aan op de apparaatpagina. Zolang er geen enkele aan staat, wordt er niets uitgelezen.",
+          "powered_by_inverter": "Zet aan als de stick zijn stroom uit de omvormer haalt. Hij gaat dan elke nacht samen met de omvormer offline, en daarvoor komt geen reparatiemelding. De sensoren tonen \"unavailable\" zolang hij offline is, behalve Status: die toont Offline."
+        }
+      },
       "battery_priority": {
         "title": "Batterij en veiligheidsmarge",
         "description": "Heeft u een thuisbatterij? Dan laadt de batterij eerst: in Auto-modus gebruikt de boiler alleen het zonne-overschot dat de batterij niet kan opnemen, en regelt terug zodra de batterij ontlaadt. De sensoren van de batterij kiest u in de volgende stap.\n\nDe veiligheidsmarge geldt met en zonder batterij.",
@@ -346,6 +384,8 @@
       "cannot_connect_device": "Kan geen verbinding maken met de BC module",
       "cannot_connect_airco": "Kan geen verbinding maken met de Airco Bridge",
       "cannot_connect_rgb": "Kan geen verbinding maken met de Powerbaas RGB",
+      "cannot_connect_modbus": "Kan geen verbinding maken met de Powerbaas Modbus",
+      "not_modbus": "Dit apparaat is geen Powerbaas Modbus",
       "cannot_identify": "Kan het module ID niet bepalen",
       "device_in_use": "Deze module is al geconfigureerd",
       "taper_incomplete": "Vul zowel 'Langzaam laden vanaf' als het laadvermogen in, of laat beide leeg",
@@ -390,6 +430,10 @@
     "rgb_offline": {
       "title": "Powerbaas RGB onbereikbaar",
       "description": "De Powerbaas RGB \"{name}\" heeft meerdere keren achter elkaar niet gereageerd op een statuscheck en wordt als offline beschouwd. De light-entiteit en sensoren tonen \"unavailable\" totdat hij weer reageert. Controleer de voeding en WiFi-verbinding - dit verdwijnt vanzelf zodra hij weer bereikbaar is."
+    },
+    "modbus_offline": {
+      "title": "Powerbaas Modbus onbereikbaar",
+      "description": "De Powerbaas Modbus \"{name}\" heeft meerdere keren achter elkaar niet gereageerd en wordt als offline beschouwd. Sensoren tonen \"unavailable\" totdat hij weer reageert. Controleer de voeding en WiFi-verbinding - dit verdwijnt vanzelf zodra hij weer bereikbaar is. Krijgt de stick stroom van de omvormer? Zet dan \"De stick krijgt stroom van de omvormer\" aan in de opties, zodat deze melding niet elke nacht verschijnt."
     }
   },
   "selector": {
