@@ -11,6 +11,7 @@ import aiohttp
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.selector import NumberSelector, NumberSelectorConfig, NumberSelectorMode
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from ...const import (
@@ -38,13 +39,31 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 
-SCAN_INTERVAL_SCHEMA = vol.All(
-    vol.Coerce(int), vol.Range(min=MIN_SCAN_INTERVAL, max=MAX_SCAN_INTERVAL)
-)
 
-DETAILS_INTERVAL_SCHEMA = vol.All(
-    vol.Coerce(int), vol.Range(min=MIN_DETAILS_INTERVAL, max=MAX_DETAILS_INTERVAL)
-)
+
+def _seconds_slider(minimum: int, maximum: int, step: int) -> vol.All:
+    """A slider in seconds, showing its value.
+
+    A plain vol.Range only renders as a slider when it spans fewer than 256
+    steps (and then without its value), so both intervals use a selector.
+    The selector returns a float: vol.Coerce(int) keeps the stored value an int.
+    """
+    return vol.All(
+        NumberSelector(
+            NumberSelectorConfig(
+                min=minimum,
+                max=maximum,
+                step=step,
+                mode=NumberSelectorMode.SLIDER,
+                unit_of_measurement="s",
+            )
+        ),
+        vol.Coerce(int),
+    )
+
+
+SCAN_INTERVAL_SCHEMA = _seconds_slider(MIN_SCAN_INTERVAL, MAX_SCAN_INTERVAL, 1)
+DETAILS_INTERVAL_SCHEMA = _seconds_slider(MIN_DETAILS_INTERVAL, MAX_DETAILS_INTERVAL, 5)
 
 # Results of _async_check_modbus()
 CHECK_OK = "ok"
