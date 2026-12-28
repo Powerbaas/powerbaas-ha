@@ -44,7 +44,7 @@ Role **solar**:
 
 - `Power` (W) - current inverter power; 0 W while the inverter is offline
 - `Energy Today` (kWh) - today's production; disabled by default
-- `Energy Total` (kWh) - lifetime production; disabled by default. Enable it on the device page to use it in the Energy dashboard
+- `Energy Total` (kWh) - lifetime production; use this one in the Energy dashboard
 - `Inverter Status` - status text reported by the stick (e.g. `Offline`)
 
 Role **battery** (missing measurements show as `unavailable`):
