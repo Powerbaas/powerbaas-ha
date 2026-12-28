@@ -177,10 +177,10 @@ def test_role_comes_from_coordinator_data() -> None:
     assert sensor.native_value == "solar"
 
 
-def test_energy_sensors_start_disabled() -> None:
+def test_only_energy_today_starts_disabled() -> None:
     data = {"reading": {"today": 1.0, "total": 100.0, "current": 500, "online": True}}
     assert _sensor(SOLAR_SENSORS, "solar_energy_today", data).entity_registry_enabled_default is False
-    assert _sensor(SOLAR_SENSORS, "solar_energy_total", data).entity_registry_enabled_default is False
+    assert _sensor(SOLAR_SENSORS, "solar_energy_total", data).entity_registry_enabled_default is True
     assert _sensor(SOLAR_SENSORS, "solar_power", data).entity_registry_enabled_default is True
 
 

@@ -77,9 +77,9 @@ SOLAR_SENSORS = [
 ]
 
 # unique_suffix of sensors that start disabled in the entity registry; users
-# can enable them from the device page (e.g. Energy Total for the Energy
-# dashboard).
-DISABLED_BY_DEFAULT = {"solar_energy_today", "solar_energy_total"}
+# can enable them from the device page. Energy Total starts enabled: it's the
+# one the Energy dashboard needs.
+DISABLED_BY_DEFAULT = {"solar_energy_today"}
 
 # Battery power and current are positive while discharging and negative while
 # charging - the same sign Home Assistant's Energy dashboard expects.
