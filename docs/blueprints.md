@@ -126,6 +126,10 @@ overloaded while the house as a whole is exporting.
   the right one first.
 - **Phase limit** - stay below your fuse. 25 A x 230 V is 5750 W, so the
   default of 5250 W leaves a 500 W buffer.
+  With a home battery on the same phase, make that buffer at least the
+  battery's max discharge power: when the battery stops (e.g. it's empty),
+  the phase rises by that much, and it takes about 20-30 seconds before the
+  boiler has made up for it. For an 800 W battery on 25 A, that's 4950 W.
 - **Net grid power sensor** (optional) - the P1 Meter's "Power Usage"
   sensor. While the boiler is limited, `Auto` isn't following your solar
   surplus. With this sensor set, a limited boiler is also lowered when the
