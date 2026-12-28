@@ -9,7 +9,8 @@
           "p1_meter": "P1 Meter",
           "boiler_controller": "Boiler Controller",
           "airco_bridge": "Airco Bridge",
-          "rgb": "Powerbaas RGB"
+          "rgb": "Powerbaas RGB",
+          "modbus": "Powerbaas Modbus"
         }
       },
       "p1_meter": {
@@ -113,6 +114,27 @@
           "device_url": "Device Base URL"
         }
       },
+      "modbus": {
+        "title": "Setup Powerbaas Modbus",
+        "description": "Set up the Powerbaas Modbus integration.",
+        "data": {
+          "name": "Integration Name"
+        }
+      },
+      "modbus_device_config": {
+        "title": "Configure Powerbaas Modbus",
+        "description": "Enter the URL or IP address of your Powerbaas Modbus (e.g. {example_url}). Auto-discovered devices will pre-fill this field.",
+        "data": {
+          "device_url": "Device Base URL",
+          "scan_interval": "Update interval (seconds, 3-60)",
+          "details_interval": "Details update interval (seconds, 10-300)",
+          "powered_by_inverter": "The stick is powered by the inverter"
+        },
+        "data_description": {
+          "details_interval": "How often the inverter's extra details are read (PV strings, AC values and the like - which ones depends on the inverter). Their sensors all start disabled: enable the ones you want on the device page. Nothing is read while none of them is enabled.",
+          "powered_by_inverter": "Turn on if the stick takes its power from the inverter. It then goes offline every night together with the inverter, so no repair issue is raised for that. Its sensors show as unavailable while it's offline, except Status, which shows Offline."
+        }
+      },
       "battery_priority": {
         "title": "Battery and Safety Margin",
         "description": "Do you have a home battery? Then the battery charges first: in Auto mode the boiler only uses the solar surplus the battery can't take, and backs off as soon as the battery discharges. You'll pick the battery's sensors in the next step.\n\nThe safety margin applies with or without a battery.",
@@ -181,6 +203,8 @@
       "cannot_connect_device": "Unable to reach the BC module",
       "cannot_connect_airco": "Unable to reach the Airco Bridge",
       "cannot_connect_rgb": "Unable to reach the Powerbaas RGB",
+      "cannot_connect_modbus": "Unable to reach the Powerbaas Modbus",
+      "not_modbus": "This device is not a Powerbaas Modbus",
       "cannot_identify": "Unable to determine the module identity",
       "device_in_use": "This module is already configured",
       "taper_incomplete": "Fill in both 'Slow charging from' and its charge power, or leave both empty",
@@ -278,6 +302,20 @@
           "device_url": "Device Base URL"
         }
       },
+      "modbus_device_config": {
+        "title": "Update Powerbaas Modbus Settings",
+        "description": "Adjust the Powerbaas Modbus URL, update intervals and power source.",
+        "data": {
+          "device_url": "Device Base URL",
+          "scan_interval": "Update interval (seconds, 3-60)",
+          "details_interval": "Details update interval (seconds, 10-300)",
+          "powered_by_inverter": "The stick is powered by the inverter"
+        },
+        "data_description": {
+          "details_interval": "How often the inverter's extra details are read (PV strings, AC values and the like - which ones depends on the inverter). Their sensors all start disabled: enable the ones you want on the device page. Nothing is read while none of them is enabled.",
+          "powered_by_inverter": "Turn on if the stick takes its power from the inverter. It then goes offline every night together with the inverter, so no repair issue is raised for that. Its sensors show as unavailable while it's offline, except Status, which shows Offline."
+        }
+      },
       "battery_priority": {
         "title": "Battery and Safety Margin",
         "description": "Do you have a home battery? Then the battery charges first: in Auto mode the boiler only uses the solar surplus the battery can't take, and backs off as soon as the battery discharges. You'll pick the battery's sensors in the next step.\n\nThe safety margin applies with or without a battery.",
@@ -346,6 +384,8 @@
       "cannot_connect_device": "Unable to reach the BC module",
       "cannot_connect_airco": "Unable to reach the Airco Bridge",
       "cannot_connect_rgb": "Unable to reach the Powerbaas RGB",
+      "cannot_connect_modbus": "Unable to reach the Powerbaas Modbus",
+      "not_modbus": "This device is not a Powerbaas Modbus",
       "cannot_identify": "Unable to determine the module identity",
       "device_in_use": "This module is already configured",
       "taper_incomplete": "Fill in both 'Slow charging from' and its charge power, or leave both empty",
@@ -390,6 +430,10 @@
     "rgb_offline": {
       "title": "Powerbaas RGB unreachable",
       "description": "The Powerbaas RGB \"{name}\" hasn't responded to several status checks in a row and is considered offline. Its light entity and sensors will show as unavailable until it responds again. Check its power and WiFi connection - this will clear automatically once it's reachable."
+    },
+    "modbus_offline": {
+      "title": "Powerbaas Modbus unreachable",
+      "description": "The Powerbaas Modbus \"{name}\" hasn't responded to several requests in a row and is considered offline. Its sensors will show as unavailable until it responds again. Check its power and WiFi connection - this will clear automatically once it's reachable. Does the stick take its power from the inverter? Turn on \"The stick is powered by the inverter\" in its options, so this doesn't show up every night."
     }
   },
   "selector": {

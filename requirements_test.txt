@@ -3,3 +3,11 @@
 pytest==9.0.3
 pytest-asyncio==1.4.0
 pytest-homeassistant-custom-component==0.13.355
+
+# pytest-homeassistant-custom-component's fixtures patch
+# habluetooth.util.recover_adapter and bluetooth_auto_recovery.recover_adapter,
+# but don't pin either package; habluetooth 10 removed recover_adapter, which
+# errors every test at setup. Pinned to the versions that go with the
+# homeassistant pin in requirements.txt - bump them together.
+habluetooth==7.1.2
+bluetooth-auto-recovery==1.6.4

@@ -26,6 +26,7 @@ from custom_components.powerbaas.devices.boiler_controller.config_flow import (
 )
 from custom_components.powerbaas.devices.p1_meter.config_flow import P1MeterFlowMixin
 from custom_components.powerbaas.devices.rgb.config_flow import RgbFlowMixin
+from custom_components.powerbaas.devices.modbus.config_flow import ModbusFlowMixin
 from custom_components.powerbaas.devices.rgb.const import CONF_DEVICE_URL as RGB_URL
 
 
@@ -34,6 +35,7 @@ class _CombinedFlow(
     BoilerControllerFlowMixin,
     AircoBridgeFlowMixin,
     RgbFlowMixin,
+    ModbusFlowMixin,
 ):
     """Same mixin MRO as PowerbaasConfigFlow, without HA's ConfigFlow constructor."""
 

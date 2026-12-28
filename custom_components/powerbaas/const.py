@@ -11,11 +11,13 @@ DEVICE_TYPE_P1_METER = "p1_meter"
 DEVICE_TYPE_BOILER_CONTROLLER = "boiler_controller"
 DEVICE_TYPE_AIRCO_BRIDGE = "airco_bridge"
 DEVICE_TYPE_RGB = "rgb"
+DEVICE_TYPE_MODBUS = "modbus"
 DEVICE_TYPES = [
     DEVICE_TYPE_P1_METER,
     DEVICE_TYPE_BOILER_CONTROLLER,
     DEVICE_TYPE_AIRCO_BRIDGE,
     DEVICE_TYPE_RGB,
+    DEVICE_TYPE_MODBUS,
 ]
 
 # Device types hidden from the "add device" menu and zeroconf discovery while
@@ -35,7 +37,7 @@ def config_entry_unique_id(device_type: str, device_id: str) -> str:
     """Domain-wide unique_id so two device types on the same host cannot collide.
 
     Home Assistant replaces a config entry when a new one is created with the
-    same unique_id. Prefixing by device type keeps RGB, Airco, BC and P1 apart
+    same unique_id. Prefixing by device type keeps RGB, Airco, BC, P1 and Modbus apart
     even when they share a hostname (e.g. host.docker.internal via the LAN proxy).
     """
     prefix = f"{device_type}:"
