@@ -1,0 +1,220 @@
+blueprint:
+  name: Powerbaas Boiler Controller - Load Balancing
+  description: >-
+    Keeps the phase your boiler is connected to below a power limit. When
+    that phase goes over the limit, Control Mode is switched to Manual and
+    Target Power is lowered by the excess. Once the phase has had enough
+    room for a while, Control Mode goes back to Auto.
+
+    Not compatible with your own use of Manual mode or with the "EMS
+    Setpoint Control" blueprint: Manual always counts as "limited" here and
+    ends in Auto. After limiting a boiler that was On, it also returns to
+    Auto.
+
+    This is a convenience, not a safety device: it only works while Home
+    Assistant, the network and the meter do.
+  domain: automation
+  homeassistant:
+    min_version: 2025.2.0
+  input:
+    control_mode:
+      name: Control Mode entity
+      description: The Boiler Controller's "Control Mode" select entity.
+      selector:
+        entity:
+          domain: select
+          integration: powerbaas
+    target_power:
+      name: Target Power entity
+      description: The Boiler Controller's "Target Power" number entity.
+      selector:
+        entity:
+          domain: number
+          integration: powerbaas
+    boiler_power:
+      name: Boiler power sensor
+      description: The Boiler Controller's measured power sensor.
+      selector:
+        entity:
+          domain: sensor
+          integration: powerbaas
+          device_class: power
+    phase_power:
+      name: Phase power sensor
+      description: >-
+        Power drawn from the grid on the phase the boiler is connected to
+        (W or kW), e.g. the P1 Meter's "Power Usage L1", "L2" or "L3"
+        sensor. Those are disabled by default and need to be enabled first.
+      selector:
+        entity:
+          domain: sensor
+          device_class: power
+    max_phase_power:
+      name: Phase limit
+      description: >-
+        Limit the boiler above this power. Stay below your fuse: 25 A x
+        230 V is 5750 W, so 5250 W leaves a 500 W buffer.
+      default: 5250
+      selector:
+        number:
+          min: 1000
+          max: 20000
+          step: 50
+          unit_of_measurement: W
+          mode: box
+    release_margin:
+      name: Room needed before returning to Auto
+      description: >-
+        How far the phase must stay below the limit before the boiler goes
+        back to Auto. A higher value prevents switching back and forth.
+      default: 500
+      selector:
+        number:
+          min: 0
+          max: 5000
+          step: 50
+          unit_of_measurement: W
+          mode: box
+    release_minutes:
+      name: Return to Auto after
+      description: How long the phase must have had that room.
+      default: 2
+      selector:
+        number:
+          min: 1
+          max: 60
+          unit_of_measurement: minutes
+    fallback_power:
+      name: Power when the phase sensor is unavailable
+      description: >-
+        If the phase sensor becomes unavailable while the boiler is
+        limited, Target Power is lowered to at most this value.
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 3500
+          step: 50
+          unit_of_measurement: W
+          mode: box
+    grid_power:
+      name: Net grid power sensor (optional)
+      description: >-
+        Signed net power (W or kW, negative when exporting), e.g. the P1
+        Meter's "Power Usage" sensor. If set, a limited boiler is also
+        lowered when the house as a whole imports, so it doesn't keep
+        heating from the grid after the solar surplus is gone.
+      default: []
+      selector:
+        entity:
+          domain: sensor
+          device_class: power
+
+mode: single
+max_exceeded: silent
+
+trigger:
+  - platform: state
+    entity_id: !input phase_power
+  # Also catches a steady or unavailable sensor, and a Home Assistant restart
+  # while the boiler is limited.
+  - platform: time_pattern
+    seconds: "/10"
+
+condition:
+  - condition: state
+    entity_id: !input control_mode
+    state:
+      - auto
+      - "on"
+      - manual
+
+action:
+  - variables:
+      mode_entity: !input control_mode
+      target_entity: !input target_power
+      boiler_entity: !input boiler_power
+      phase_entity: !input phase_power
+      grid_entity: !input grid_power
+      limit: !input max_phase_power
+      release_margin: !input release_margin
+      fallback_power: !input fallback_power
+      limited: "{{ is_state(mode_entity, 'manual') }}"
+      phase_ok: "{{ is_number(states(phase_entity)) }}"
+      phase_factor: >-
+        {{ 1000 if state_attr(phase_entity, 'unit_of_measurement') == 'kW' else 1 }}
+      phase_watts: "{{ states(phase_entity) | float(0) * phase_factor }}"
+      boiler_watts: "{{ states(boiler_entity) | float(0) }}"
+      target_watts: "{{ states(target_entity) | float(0) }}"
+      grid_watts: >-
+        {% if grid_entity and is_number(states(grid_entity)) %}
+          {{ states(grid_entity) | float
+             * (1000 if state_attr(grid_entity, 'unit_of_measurement') == 'kW' else 1) }}
+        {% else %}
+          0
+        {% endif %}
+      # Watts the boiler has to give back.
+      excess: >-
+        {{ [phase_watts - limit, grid_watts if limited else 0, 0] | max }}
+      # While limited, Target Power only ever goes down: raising it could
+      # heat from the grid. Auto works out the right power after release.
+      new_target: >-
+        {% if not phase_ok %}
+          {{ [target_watts, fallback_power] | min | int }}
+        {% elif limited %}
+          {{ [target_watts, [boiler_watts - excess, 0] | max] | min | int }}
+        {% else %}
+          {{ [boiler_watts - excess, 0] | max | int }}
+        {% endif %}
+  - choose:
+      # Phase sensor gone while limited
+      - conditions: "{{ limited and not phase_ok }}"
+        sequence:
+          - if: "{{ new_target < target_watts }}"
+            then:
+              - service: number.set_value
+                target:
+                  entity_id: !input target_power
+                data:
+                  value: "{{ new_target }}"
+
+      # Too much power: lower the boiler
+      - conditions: >-
+          {{ phase_ok and excess > 0
+             and (target_watts > 0 if limited else boiler_watts > 0) }}
+        sequence:
+          - if: "{{ not limited }}"
+            then:
+              - service: select.select_option
+                target:
+                  entity_id: !input control_mode
+                data:
+                  option: manual
+          - service: number.set_value
+            target:
+              entity_id: !input target_power
+            data:
+              value: "{{ new_target }}"
+          # The boiler's own power reading is up to 10 seconds old. Wait for
+          # a fresh one, or the same excess is subtracted twice.
+          - delay:
+              seconds: 15
+
+      # Limited, but the phase has room: back to Auto if that lasts
+      - conditions: >-
+          {{ limited and phase_ok and phase_watts <= limit - release_margin }}
+        sequence:
+          - wait_template: >-
+              {{ not is_state(mode_entity, 'manual')
+                 or not is_number(states(phase_entity))
+                 or states(phase_entity) | float(0) * phase_factor > limit - release_margin }}
+            timeout:
+              minutes: !input release_minutes
+            continue_on_timeout: true
+          - if: "{{ not wait.completed }}"
+            then:
+              - service: select.select_option
+                target:
+                  entity_id: !input control_mode
+                data:
+                  option: auto

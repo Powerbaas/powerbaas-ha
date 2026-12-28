@@ -106,3 +106,39 @@ a configurable timeout - e.g. someone switched it manually from the UI and
 forgot to switch back. For a `Manual` mode driven by an external EMS
 setpoint, use EMS Watchdog instead, which reacts to the setpoint going
 stale rather than a fixed timeout.
+
+### Load Balancing
+
+[![Open your Home Assistant instance and show the blueprint import dialog with the Load Balancing blueprint pre-filled.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2FPowerbaas%2Fpowerbaas-ha%2Fmain%2Fblueprints%2Fautomation%2Fpowerbaas%2Fboiler_load_balancing.yaml)
+
+Keeps the phase your boiler is connected to below a power limit. When that
+phase goes over the limit, Control Mode is switched to `Manual` and Target
+Power is lowered by the excess. Once the phase has stayed far enough below
+the limit for a while (500 W for 2 minutes by default), Control Mode goes
+back to `Auto`.
+
+This also matters in `Auto` mode on a three-phase connection: `Auto` usually
+looks at the net power of all phases together, so the boiler's phase can be
+overloaded while the house as a whole is exporting.
+
+- **Phase sensor** - the P1 Meter's "Power Usage L1", "L2" or "L3" sensor,
+  for the phase the boiler is on. These are disabled by default, so enable
+  the right one first.
+- **Phase limit** - stay below your fuse. 25 A x 230 V is 5750 W, so the
+  default of 5250 W leaves a 500 W buffer.
+- **Net grid power sensor** (optional) - the P1 Meter's "Power Usage"
+  sensor. While the boiler is limited, `Auto` isn't following your solar
+  surplus. With this sensor set, a limited boiler is also lowered when the
+  house as a whole imports. Leave it empty if a boiler that was `On` should
+  keep heating from the grid while it's limited.
+
+While limited, Target Power only goes down; `Auto` works out the right power
+again afterwards. If the phase sensor becomes unavailable in the meantime,
+Target Power is lowered to a configurable value (0 W by default).
+
+Don't combine this with EMS Setpoint Control or with your own use of
+`Manual`: this blueprint treats `Manual` as "limited" and ends it in `Auto`.
+A boiler that was `On` also returns to `Auto`.
+
+This is a convenience, not a safety device: it only works while Home
+Assistant, the network and the meter do.
