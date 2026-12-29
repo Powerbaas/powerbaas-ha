@@ -10,10 +10,17 @@ leaving 271 W "available", and the boiler ran for ~10 s.
 
 from __future__ import annotations
 
+import pytest
+
 from custom_components.powerbaas.devices.boiler_controller.const import (
     BATTERY_SENSOR_TYPE_NONE,
+    BOILER_MODE_AUTO,
+    BOILER_MODE_MANUAL,
+    BOILER_MODE_OFF,
+    BOILER_MODE_ON,
 )
 
+from tests.boiler_controller.test_bc_battery_priority import _battery_coordinator
 from tests.boiler_controller.test_bc_battery_transition_delay import (
     _step as _confirmed_step,
     _zendure_coordinator,
@@ -61,3 +68,29 @@ async def test_running_boiler_follows_surplus_without_delay() -> None:
     # Stopped: starting again needs two ticks once more.
     assert await _step(coordinator, 48, grid="-1800", battery="0") == 0
     assert await _step(coordinator, 60, grid="-1800", battery="0") == 1800
+
+
+@pytest.mark.parametrize(("mode", "target_watts"), [(BOILER_MODE_MANUAL, 950), (BOILER_MODE_ON, 0)])
+async def test_heating_boiler_keeps_heating_when_switched_to_auto(mode: str, target_watts: int) -> None:
+    """The confirmation is for an idle boiler: one that's already heating must
+    not drop to 0 W for a tick when it goes back to Auto (e.g. by the Load
+    Balancing blueprint)."""
+    coordinator = _battery_coordinator(grid="-2900", battery="800", boiler_watts=950)
+    coordinator.data = {**coordinator.data, "control_mode": mode, "target_watts": target_watts}
+
+    await coordinator.async_set_control_mode(BOILER_MODE_AUTO)
+
+    assert coordinator.device_client.heating_percentage_calls == []
+    assert coordinator.device_client.target_watts_calls == [2000]
+
+
+@pytest.mark.parametrize(("mode", "target_watts"), [(BOILER_MODE_MANUAL, 0), (BOILER_MODE_OFF, 950)])
+async def test_idle_boiler_still_confirms_when_switched_to_auto(mode: str, target_watts: int) -> None:
+    # The power reading is from before the boiler stopped: still 950 W.
+    coordinator = _battery_coordinator(grid="-2900", battery="800", boiler_watts=950)
+    coordinator.data = {**coordinator.data, "control_mode": mode, "target_watts": target_watts}
+
+    await coordinator.async_set_control_mode(BOILER_MODE_AUTO)
+
+    assert coordinator.data["target_watts"] == 0
+    assert coordinator._auto_start_pending
