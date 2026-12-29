@@ -860,6 +860,14 @@ class BoilerControllerCoordinator(DataUpdateCoordinator):
             raise ValueError(f"Unsupported control mode: {mode}")
         if mode == self.data.get("control_mode"):
             return
+        if mode == BOILER_MODE_AUTO:
+            # A boiler that's already heating doesn't have to confirm its
+            # start (see _async_update). Based on what it was told to do: the
+            # measured power can be a poll old.
+            previous = self.data.get("control_mode")
+            self._auto_heating = previous == BOILER_MODE_ON or (
+                previous == BOILER_MODE_MANUAL and self.data.get("target_watts", 0) > 0
+            )
         self._persist_options(control_mode=mode)
         self.async_set_updated_data({**self.data, "control_mode": mode})
         await self._async_update()
